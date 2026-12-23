@@ -118,7 +118,7 @@ public class Player : MonoBehaviour {
         }
     }
     public void GetJumpInput() {
-        if (skillManager.IsConcentrating) return;
+        if (skillManager != null && skillManager.IsConcentrating) return;
 
         if (gameInput.JumpPressed()) {
             movementManager.TryJump();
@@ -131,8 +131,8 @@ public class Player : MonoBehaviour {
         GetJumpInput();
         GetMovementInput();
 
-        movementManager.UpdateHorizontalMovement(moveDirection, skillManager.IsConcentrating);
-        movementManager.FlipPlayerSprite(moveDirection, skillManager.IsConcentrating);
+        movementManager.UpdateHorizontalMovement(moveDirection, skillManager != null && skillManager.IsConcentrating);
+        movementManager.FlipPlayerSprite(moveDirection, skillManager != null && skillManager.IsConcentrating);
     }
     private void HandleTopDownMovement() {
         movementManager.CheckGrounded();
