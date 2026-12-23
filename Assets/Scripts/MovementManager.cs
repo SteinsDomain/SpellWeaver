@@ -21,6 +21,7 @@ public class MovementManager : MonoBehaviour
     private bool CanWallJump => CheckForWall() != 0; // If CheckFo/rWall returns anything but 0, a wall jump is possible 
 
     private Rigidbody2D rb;
+    private readonly ContactPoint2D[] contacts = new ContactPoint2D[8];
 
     private void Awake() {
         TryGetComponent<CollisionManager>(out collisionManager);
@@ -51,6 +52,16 @@ public class MovementManager : MonoBehaviour
     public void HandleFalling(bool jumpHeld) {
         bool isWallSliding = CheckForWall() != 0 && !isGrounded && verticalSpeed < 0;
         if (!isGrounded) {
+            if (verticalSpeed > 0f) {
+                int count = rb.GetContacts(contacts);
+                for (int i = 0; i < count; i++) {
+                    if (contacts[i].normal.y < -0.7f) {
+                        verticalSpeed = 0f;
+                        break;
+                    }
+                }
+            }
+
             if (isWallSliding) {
                 ApplyGravity(stats.wallSlideGravityMod);
                 verticalSpeed = Mathf.Max(verticalSpeed, -stats.maxWallSlideSpeed);

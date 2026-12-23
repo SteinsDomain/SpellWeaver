@@ -43,7 +43,7 @@ MonoBehaviour:
   chargeTime: 0
   minimumChargeNeeded: 0
   chargeBoostAmount: 0
-  shotsPerCast: 3
+  shotsPerCast: 1
   projectileAccuracy: 0
-  maxSpread: 15
+  maxSpread: 0
   screenShakeAmount: 0
