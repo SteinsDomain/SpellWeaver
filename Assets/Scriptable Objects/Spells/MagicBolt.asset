@@ -21,7 +21,7 @@ MonoBehaviour:
   canAim: 1
   hitStunScale: 0.3
   hitStunDuration: 0.1
-  castSound: {fileID: 0}
+  castSound: {fileID: 8300000, guid: 584af4cf30b03034fabca2aacb8db426, type: 3}
   castEffect: {fileID: 7342286864558875182, guid: da015dc90059e144380d699d45810215, type: 3}
   shotType: 0
   shotDirection: 1
@@ -30,7 +30,7 @@ MonoBehaviour:
   hitEffect: {fileID: 7342286864558875182, guid: bfaf5e99cf87671448fbd08c4de83b45, type: 3}
   projectileSizeMod: 1
   projectileSpeed: 50
-  projectileKnockback: 100
+  projectileKnockback: 0
   projectileRecoil: 0
   projectileDamage: 1
   maxProjectileRange: 10
