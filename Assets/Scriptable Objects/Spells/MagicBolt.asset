@@ -32,7 +32,7 @@ MonoBehaviour:
   projectileSpeed: 50
   projectileKnockback: 100
   projectileRecoil: 0
-  projectileDamage: 10
+  projectileDamage: 1
   maxProjectileRange: 10
   isExplosive: 0
   explosionDelay: 0

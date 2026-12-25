@@ -40,6 +40,7 @@ public class Player : MonoBehaviour {
     private Vector2 orbitDirection;
     private SpriteRenderer bodySprite;
     private bool savedFlip;
+    private readonly List<(SpriteRenderer sprite, bool flipY, float? offsetY)> castArt = new();
     #endregion
 
     void Awake() {
@@ -204,6 +205,12 @@ public class Player : MonoBehaviour {
             stickAtMouseMove = Vector2.zero;
             orbitDirection = Vector2.zero;
             if (aimPoint == null) return;
+            // Only the authored CastPoint graphics, never spawned spell effects.
+            RememberCastArt(aimPoint);
+            RememberCastArt(aimPoint.Find("CastPoint Sprite"), mirrorOffset: true);
+            RememberCastArt(aimPoint.Find("CastPoint Sprite (1)"), mirrorOffset: true);
+            RememberCastArt(aimPoint.Find("CastPoint Sprite (2)"), mirrorOffset: true);
+            RememberCastArt(aimPoint.Find("CastPointSprite Focus"));
             foreach (var sprite in GetComponentsInChildren<SpriteRenderer>()) {
                 if (sprite.transform.IsChildOf(aimPoint)) continue;
                 bodySprite = sprite;
@@ -213,7 +220,29 @@ public class Player : MonoBehaviour {
         } else {
             if (aimPoint != null) aimPoint.SetLocalPositionAndRotation(neutralCastPosition, neutralCastRotation);
             if (bodySprite != null) bodySprite.flipX = savedFlip;
+            SetCastArtFlip(false);
+            castArt.Clear();
             bodySprite = null;
+        }
+    }
+
+    private void RememberCastArt(Transform visual, bool mirrorOffset = false) {
+        if (visual != null && visual.TryGetComponent<SpriteRenderer>(out var sprite) && sprite.sprite != null)
+            castArt.Add((sprite, sprite.flipY, mirrorOffset ? visual.localPosition.y : (float?)null));
+    }
+
+    private void SetCastArtFlip(bool inverted) {
+        foreach (var art in castArt) {
+            if (art.sprite == null) continue;
+            art.sprite.flipY = art.flipY ^ inverted;
+            // Big Green's three visual children form one image. Mirror their spacing too.
+            if (!art.offsetY.HasValue) continue;
+            var visual = art.sprite.transform;
+            Vector3 offset = visual.localPosition;
+            float y = inverted ? -art.offsetY.Value : art.offsetY.Value;
+            if (offset.y == y) continue;
+            offset.y = y;
+            visual.localPosition = offset;
         }
     }
 
@@ -273,6 +302,11 @@ public class Player : MonoBehaviour {
         aimPoint.rotation = reversed
             ? Quaternion.LookRotation(Vector3.back, -up)
             : Quaternion.LookRotation(Vector3.forward, up);
+
+        // Keep the previous flip for vertical aim. World up includes the mirrored root.
+        if (Mathf.Abs(aim.x) > 0.0001f) {
+            SetCastArtFlip(aimPoint.up.y < 0f);
+        }
     }
 
 
