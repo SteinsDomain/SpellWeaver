@@ -31,8 +31,15 @@ public class Player : MonoBehaviour {
     #region The Internal Stuff
     private Vector2 moveDirection;
     private Vector2 lastAimDirection;
-    private bool isAimingUp;
-    private bool isAimingDown;
+    private Transform aimPoint;
+    private Vector3 neutralCastPosition;
+    private Quaternion neutralCastRotation;
+    private bool orbitAim;
+    private bool usingStick;
+    private Vector2 stickAtMouseMove;
+    private Vector2 orbitDirection;
+    private SpriteRenderer bodySprite;
+    private bool savedFlip;
     #endregion
 
     void Awake() {
@@ -56,22 +63,29 @@ public class Player : MonoBehaviour {
             TimeDilationManager.Instance.StopTimeDilation();
         }
 
+        // Capture the authored pose before any aiming mode moves the point.
+        if (aimPoint == null && skillManager != null && skillManager.castPoint != null) {
+            aimPoint = skillManager.castPoint;
+            aimPoint.GetLocalPositionAndRotation(out neutralCastPosition, out neutralCastRotation);
+        }
+        UpdateAimMode();
         switch (GameManager.Instance.movementControls) {
             case GameManager.MovementControls.Platformer:
             HandlePlatformerMovement();
-            HandleAimingUp();
+            if (!orbitAim) HandleAngledAim();
             break;
 
             case GameManager.MovementControls.TopDown:
             HandleTopDownMovement();
-            HandleAiming360();
+            if (!orbitAim) HandleAiming360();
             break;
 
             case GameManager.MovementControls.Runner:
             HandleRunnerMovement();
-            HandleAimingUp();
+            if (!orbitAim) HandleAngledAim();
             break;
         }
+        if (orbitAim) UpdateOrbitAim();
         if (meleeManager != null) {
             HandleMelee();
         }
@@ -113,7 +127,7 @@ public class Player : MonoBehaviour {
             break;
 
             case GameManager.MovementControls.TopDown:
-                moveDirection = gameInput.GetElementMenuDirection();
+                moveDirection = gameInput.GetMovementDirection();
             break;
         }
     }
@@ -132,7 +146,7 @@ public class Player : MonoBehaviour {
         GetMovementInput();
 
         movementManager.UpdateHorizontalMovement(moveDirection, skillManager != null && skillManager.IsConcentrating);
-        movementManager.FlipPlayerSprite(moveDirection, skillManager != null && skillManager.IsConcentrating);
+        if (!orbitAim) movementManager.FlipPlayerSprite(moveDirection, skillManager != null && skillManager.IsConcentrating);
     }
     private void HandleTopDownMovement() {
         movementManager.CheckGrounded();
@@ -140,7 +154,7 @@ public class Player : MonoBehaviour {
 
         movementManager.UpdateHorizontalMovement(moveDirection, skillManager.IsConcentrating);
         movementManager.UpdateVerticalMovement(moveDirection, skillManager.IsConcentrating);
-        movementManager.FlipPlayerSprite(lastAimDirection, skillManager.IsConcentrating);
+        if (!orbitAim) movementManager.FlipPlayerSprite(lastAimDirection, skillManager.IsConcentrating);
     }
     private void HandleRunnerMovement() {
         movementManager.CheckGrounded();
@@ -180,6 +194,88 @@ public class Player : MonoBehaviour {
     #endregion
 
     #region Skill Section
+    private void UpdateAimMode() {
+        bool useOrbit = GameManager.Instance.aimingControls == GameManager.AimingControls.Aim360
+            && GameManager.Instance.movementControls != GameManager.MovementControls.Enemy;
+        if (useOrbit == orbitAim) return;
+        orbitAim = useOrbit;
+        if (orbitAim) {
+            usingStick = false;
+            stickAtMouseMove = Vector2.zero;
+            orbitDirection = Vector2.zero;
+            if (aimPoint == null) return;
+            foreach (var sprite in GetComponentsInChildren<SpriteRenderer>()) {
+                if (sprite.transform.IsChildOf(aimPoint)) continue;
+                bodySprite = sprite;
+                savedFlip = sprite.flipX;
+                break;
+            }
+        } else {
+            if (aimPoint != null) aimPoint.SetLocalPositionAndRotation(neutralCastPosition, neutralCastRotation);
+            if (bodySprite != null) bodySprite.flipX = savedFlip;
+            bodySprite = null;
+        }
+    }
+
+    private void SelectAimSource(Vector2 stick, bool mouseMoved) {
+        // A held movement stick should not immediately reclaim aim after a mouse move.
+        if (mouseMoved) {
+            usingStick = false;
+            stickAtMouseMove = stick;
+        }
+        if (stick.sqrMagnitude < 0.04f) {
+            stickAtMouseMove = Vector2.zero;
+            return; // Keep the last direction when the stick returns to centre.
+        }
+        if (!usingStick && !mouseMoved) {
+            bool pushed = stick.magnitude > stickAtMouseMove.magnitude + 0.15f;
+            bool turned = Vector2.Dot(stick.normalized, stickAtMouseMove.normalized) < 0.98f;
+            usingStick = pushed || turned;
+        }
+        if (usingStick) orbitDirection = stick.normalized;
+    }
+
+    private void UpdateOrbitAim() {
+        if (aimPoint == null) return;
+        var mouse = UnityEngine.InputSystem.Mouse.current;
+        var pad = UnityEngine.InputSystem.Gamepad.current;
+        // The Move and ElementMenuNavigation composites quantize the same stick to eight directions.
+        Vector2 stick = pad != null ? pad.leftStick.ReadValue() : Vector2.zero;
+        SelectAimSource(stick, mouse != null && mouse.delta.ReadValue().sqrMagnitude > 0f);
+
+        Vector3 pivot = transform.position;
+        Vector3 authored = transform.TransformPoint(neutralCastPosition);
+        pivot.z = authored.z;
+        if (!usingStick && mouse != null) {
+            var camera = Camera.main;
+            if (camera != null) {
+                Ray ray = camera.ScreenPointToRay(mouse.position.ReadValue());
+                var plane = new Plane(Vector3.forward, pivot);
+                if (plane.Raycast(ray, out float distance)) {
+                    Vector2 offset = ray.GetPoint(distance) - pivot;
+                    if (offset.sqrMagnitude > 0.000001f) orbitDirection = offset.normalized;
+                }
+            }
+        }
+        Vector2 aim = orbitDirection;
+        if (aim == Vector2.zero) return;
+
+        // Measure from the pivot even when the cursor is inside the orbit.
+        aimPoint.position = pivot + (Vector3)aim * (authored - pivot).magnitude;
+
+        if (bodySprite != null && Mathf.Abs(aim.x) > 0.0001f)
+            bodySprite.flipX = savedFlip ^ (aim.x * bodySprite.transform.right.x < 0f);
+
+        // ProjectileSkill aligns projectile up with CastPoint.up, then ProjectileBehaviour
+        // travels along right with the parent's facing sign. Keep world right on target for recoil.
+        bool reversed = aimPoint.parent.localRotation.eulerAngles.y == 180f;
+        Vector3 up = new Vector3(-aim.y, aim.x, 0f);
+        aimPoint.rotation = reversed
+            ? Quaternion.LookRotation(Vector3.back, -up)
+            : Quaternion.LookRotation(Vector3.forward, up);
+    }
+
+
     private void HandleAiming360() {
         Vector2 aimDirection = gameInput.GetSchoolMenuDirection();  // Gets the direction vector from the stick input
 
@@ -204,23 +300,20 @@ public class Player : MonoBehaviour {
         // Rotate the cast point to face the direction of the stick input
         skillManager.castPoint.localRotation = Quaternion.Euler(0, 0, angle);
     }
-    private void HandleAimingUp() {
-        if (skillManager.currentSkillInstance?.CanAim == true) {
-            float aimDirection = gameInput.GetAimDirectionPlatformer();  // Gets -1, 0, 1
-            int rotationDirection = movementManager.isFacingRight ? 1 : -1;
+    private void HandleAngledAim() {
+        if (aimPoint == null) return;
+        float input = skillManager.currentSkillInstance?.CanAim == true
+            ? gameInput.GetAimDirectionPlatformer() : 0f;
+        var manager = GameManager.Instance;
+        float angle = input > 0 && manager.allowUpwardAim ? 30f
+            : input < 0 && manager.allowDownwardAim ? -30f : 0f;
 
-            if (aimDirection == 1 && !isAimingUp) {
-                skillManager.castPoint.RotateAround(transform.position, Vector3.forward, 30 * rotationDirection);
-                isAimingUp = true;  // Set the flag to true after rotating
-                isAimingDown = false;
-            }
-            else if (aimDirection == 0 && isAimingUp) {
-                skillManager.castPoint.RotateAround(transform.position, Vector3.forward, -30 * rotationDirection);
-                isAimingUp = false;  // Reset the flag when the input is not upwards
-                isAimingDown = false;
-            }
-        }
+        // The player root already mirrors the local angle when facing left.
+        Quaternion tilt = Quaternion.AngleAxis(angle, Vector3.forward);
+        aimPoint.SetLocalPositionAndRotation(
+            tilt * neutralCastPosition, tilt * neutralCastRotation);
     }
+
     private void HandleSkillSelect() {
         if (gameInput.ElementMenuPressed()) {
             skillManager.HandleElementSelect();

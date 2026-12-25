@@ -6,6 +6,10 @@ public class GameManager : MonoBehaviour {
 
     public enum MovementControls { Platformer, TopDown, Runner, Enemy }
     public MovementControls movementControls;
+    public enum AimingControls { PlayerDirection = 0, [InspectorName("360 Degree")] Aim360 = 1 }
+    public AimingControls aimingControls = AimingControls.PlayerDirection;
+    public bool allowUpwardAim = true;
+    public bool allowDownwardAim = true;
 
 
     public RoomGenerator roomGenerator;
@@ -80,3 +84,22 @@ public class GameManager : MonoBehaviour {
         // Adjust difficulty based on score or other criteria
     }
 }
+
+#if UNITY_EDITOR
+[UnityEditor.CustomEditor(typeof(GameManager))]
+[UnityEditor.CanEditMultipleObjects]
+public class GameManagerEditor : UnityEditor.Editor {
+    public override void OnInspectorGUI() {
+        serializedObject.Update();
+        var mode = serializedObject.FindProperty(nameof(GameManager.aimingControls));
+        if (!mode.hasMultipleDifferentValues && mode.intValue == (int)GameManager.AimingControls.PlayerDirection) {
+            DrawDefaultInspector();
+            return;
+        }
+        using (new UnityEditor.EditorGUI.DisabledScope(true))
+            UnityEditor.EditorGUILayout.PropertyField(serializedObject.FindProperty("m_Script"));
+        DrawPropertiesExcluding(serializedObject, "m_Script", nameof(GameManager.allowUpwardAim), nameof(GameManager.allowDownwardAim));
+        serializedObject.ApplyModifiedProperties();
+    }
+}
+#endif

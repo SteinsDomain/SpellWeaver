@@ -98,10 +98,10 @@ GameObject:
   - component: {fileID: 6267610894501751774}
   - component: {fileID: 1103542042975216458}
   - component: {fileID: 568087244788888909}
+  - component: {fileID: 8699091374009012217}
   - component: {fileID: 2788189945316008709}
   - component: {fileID: 8561490909253735950}
   - component: {fileID: 2034227977462194502}
-  - component: {fileID: 8699091374009012217}
   m_Layer: 6
   m_Name: BigGreen
   m_TagString: Player
@@ -171,7 +171,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2ee8ec8114074894c8ea2a0a7df4676a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  stats: {fileID: 11400000, guid: ff2a27cc819d4d5fb72349ef45f03af6, type: 2}
+  stats: {fileID: 11400000, guid: 71276be25fb69b7449e71c96033ee24c, type: 2}
   interactableLayer:
     serializedVersion: 2
     m_Bits: 4096
@@ -206,6 +206,28 @@ MonoBehaviour:
   stats: {fileID: 0}
   isGrounded: 0
   isFacingRight: 1
+--- !u!114 &8699091374009012217
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1837532401461546691}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a59a749e28853b43a8bbb43541e202d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  castPoint: {fileID: 7477994685279691431}
+  standardSkillCombinations: {fileID: 11400000, guid: 2fd03375025d55042a903118f53b2db2, type: 2}
+  customSkillCombinations: []
+  elementEffects: []
+  schoolEffects: []
+  currentSkillInstance: {fileID: 0}
+  availableElements: 0000000001000000
+  availableSchools: 00000000
+  currentElement: 0
+  currentSchool: 0
 --- !u!114 &2788189945316008709
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -289,28 +311,6 @@ CircleCollider2D:
   m_Offset: {x: 0, y: 0}
   serializedVersion: 2
   m_Radius: 0.7
---- !u!114 &8699091374009012217
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1837532401461546691}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5a59a749e28853b43a8bbb43541e202d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  castPoint: {fileID: 7477994685279691431}
-  standardSkillCombinations: {fileID: 11400000, guid: 2fd03375025d55042a903118f53b2db2, type: 2}
-  customSkillCombinations: []
-  elementEffects: []
-  schoolEffects: []
-  currentSkillInstance: {fileID: 0}
-  availableElements: 0000000001000000
-  availableSchools: 00000000
-  currentElement: 0
-  currentSchool: 0
 --- !u!1 &2800448689407671693
 GameObject:
   m_ObjectHideFlags: 0
